@@ -1,4 +1,7 @@
 .vercel
+dist/
+.wrangler/
+.cloudflare/
 .env*
 
 .projects/cache

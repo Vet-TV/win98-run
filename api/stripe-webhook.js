@@ -3,8 +3,6 @@ import { json, readRawBody, stripe, supabaseAdmin, upsertSubscription } from './
 
 export const config = { api: { bodyParser: false } };
 
-const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || '';
-
 export function verifySignature(rawBody, header, secret, toleranceSec = 300) {
   if (!header || !secret) return false;
   const parts = Object.fromEntries(header.split(',').map(p => {
@@ -52,14 +50,15 @@ async function syncSubscription(sub, fallbackUserId) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
-  if (!WEBHOOK_SECRET || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
+  if (!webhookSecret || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     const missing = [];
-    if (!WEBHOOK_SECRET) missing.push('STRIPE_WEBHOOK_SECRET');
+    if (!webhookSecret) missing.push('STRIPE_WEBHOOK_SECRET');
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) missing.push('SUPABASE_SERVICE_ROLE_KEY');
     return json(res, 503, { error: 'Webhook is not configured yet.', missing });
   }
   const raw = await readRawBody(req);
-  if (!verifySignature(raw, req.headers['stripe-signature'], WEBHOOK_SECRET)) {
+  if (!verifySignature(raw, req.headers['stripe-signature'], webhookSecret)) {
     return json(res, 400, { error: 'Invalid signature.' });
   }
   let event;

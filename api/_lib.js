@@ -1,19 +1,19 @@
 // Shared helpers for win98-run billing functions (Phase C).
 // Dependency-free: Stripe and Supabase are called over HTTPS so the
 // static Vercel deployment needs no install step.
-export const SITE_URL = (process.env.SITE_URL || 'https://win98run.app').replace(/\/$/, '');
-export const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-export const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-export const ANON_KEY = process.env.SUPABASE_ANON_KEY || SERVICE_KEY;
-export const STRIPE_KEY = process.env.STRIPE_SECRET_KEY || '';
+export function getSiteUrl() { return (process.env.SITE_URL || 'https://win98run.app').replace(/\/$/, ''); }
+export function getSupabaseUrl() { return (process.env.SUPABASE_URL || '').replace(/\/$/, ''); }
+export function getServiceKey() { return process.env.SUPABASE_SERVICE_ROLE_KEY || ''; }
+export function getAnonKey() { return process.env.SUPABASE_ANON_KEY || getServiceKey(); }
+export function getStripeKey() { return process.env.STRIPE_SECRET_KEY || ''; }
 
 export function missingBillingVars() {
   const missing = [];
-  if (!STRIPE_KEY) missing.push('STRIPE_SECRET_KEY');
+  if (!getStripeKey()) missing.push('STRIPE_SECRET_KEY');
   if (!process.env.STRIPE_PRICE_MONTHLY) missing.push('STRIPE_PRICE_MONTHLY');
   if (!process.env.STRIPE_PRICE_YEARLY) missing.push('STRIPE_PRICE_YEARLY');
-  if (!SUPABASE_URL) missing.push('SUPABASE_URL');
-  if (!SERVICE_KEY) missing.push('SUPABASE_SERVICE_ROLE_KEY');
+  if (!getSupabaseUrl()) missing.push('SUPABASE_URL');
+  if (!getServiceKey()) missing.push('SUPABASE_SERVICE_ROLE_KEY');
   return missing;
 }
 
@@ -44,9 +44,9 @@ export async function readJsonBody(req) {
 export async function supabaseUser(req) {
   const auth = req.headers.authorization || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!token || !SUPABASE_URL) return null;
-  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}` }
+  if (!token || !getSupabaseUrl()) return null;
+  const r = await fetch(`${getSupabaseUrl()}/auth/v1/user`, {
+    headers: { apikey: getAnonKey(), Authorization: `Bearer ${token}` }
   });
   if (!r.ok) return null;
   return r.json();
@@ -54,9 +54,10 @@ export async function supabaseUser(req) {
 
 // PostgREST call with the service_role key (server-only, bypasses RLS).
 export async function supabaseAdmin(path, { method = 'GET', body, prefer } = {}) {
-  const headers = { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, 'Content-Type': 'application/json' };
+  const serviceKey = getServiceKey();
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' };
   if (prefer) headers.Prefer = prefer;
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(`${getSupabaseUrl()}/rest/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* keep null */ }
@@ -83,7 +84,7 @@ export async function stripe(path, params, method = 'POST') {
   const url = `https://api.stripe.com/v1/${path}${isGet && params ? '?' + formEncode(params, '', []).join('&') : ''}`;
   const r = await fetch(url, {
     method,
-    headers: { Authorization: `Bearer ${STRIPE_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { Authorization: `Bearer ${getStripeKey()}`, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: isGet ? undefined : formEncode(params || {}, '', []).join('&')
   });
   const data = await r.json().catch(() => ({}));

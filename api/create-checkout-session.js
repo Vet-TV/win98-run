@@ -1,4 +1,4 @@
-import { SITE_URL, billingConfigured, missingBillingVars, json, readJsonBody, supabaseUser, stripe, subscriptionRowForUser, upsertSubscription } from './_lib.js';
+import { getSiteUrl, billingConfigured, missingBillingVars, json, readJsonBody, supabaseUser, stripe, subscriptionRowForUser, upsertSubscription } from './_lib.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
@@ -27,8 +27,8 @@ export default async function handler(req, res) {
       allow_promotion_codes: true,
       metadata: { supabase_user_id: user.id },
       subscription_data: { metadata: { supabase_user_id: user.id } },
-      success_url: `${SITE_URL}/?billing=success`,
-      cancel_url: `${SITE_URL}/?billing=cancelled`
+      success_url: `${getSiteUrl()}/?billing=success`,
+      cancel_url: `${getSiteUrl()}/?billing=cancelled`
     });
     return json(res, 200, { url: session.url });
   } catch (e) {

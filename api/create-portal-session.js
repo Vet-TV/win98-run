@@ -1,4 +1,4 @@
-import { SITE_URL, billingConfigured, missingBillingVars, json, supabaseUser, stripe, subscriptionRowForUser } from './_lib.js';
+import { getSiteUrl, billingConfigured, missingBillingVars, json, supabaseUser, stripe, subscriptionRowForUser } from './_lib.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed.' });
@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     if (!row?.stripe_customer_id) return json(res, 400, { error: 'No billing account yet. Subscribe to Plus first.' });
     const session = await stripe('billing_portal/sessions', {
       customer: row.stripe_customer_id,
-      return_url: `${SITE_URL}/?billing=manage`
+      return_url: `${getSiteUrl()}/?billing=manage`
     });
     return json(res, 200, { url: session.url });
   } catch (e) {

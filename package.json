@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Windows 98-style desktop simulation for the browser. Not affiliated with Microsoft.",
   "scripts": {
-    "start": "node local-server.mjs"
+    "start": "node local-server.mjs",
+    "build": "node scripts/build-cf-assets.mjs"
   }
 }
